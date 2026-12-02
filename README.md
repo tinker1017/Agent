@@ -15,7 +15,7 @@ cargo run --locked --offline -- doctor --sources examples/sources
 
 示例含一份 Markdown 和一份放在中文子目录内的 HTML。末两行应为 `markdown=1` 和 `html=1`。Windows x64 应显示 `os=windows`、`arch=x86_64`，Jetson 应显示 `os=linux`、`arch=aarch64`。
 
-已有资料目录可以直接传给 `--sources`，也可以设置环境变量 `REHAB_SOURCES`。显式参数优先。相对路径从启动目录解析。单独运行 `doctor` 会报告版本、操作系统和架构；未指定资料目录时还会显示 `sources=unconfigured`。读取失败返回退出码 1，命令格式错误返回 2。
+已有资料目录可以直接传给 `--sources`，也可以设置环境变量 `REHAB_SOURCES`。显式参数优先。相对路径从启动目录解析。单独运行 `doctor` 会报告版本、操作系统和架构。未指定资料目录时还会显示 `sources=unconfigured`。读取失败返回退出码 1，命令格式错误返回 2。
 
 ```powershell
 $env:REHAB_SOURCES = 'D:\康复资料\knowledge\sources'
@@ -48,7 +48,7 @@ ctest --test-dir build/desktop -C Release --output-on-failure
 
 ```sh
 sudo apt-get update
-sudo apt-get install -y build-essential cmake qt6-base-dev qt6-declarative-dev \
+sudo apt-get install -y build-essential cmake libgl1-mesa-dev qt6-base-dev qt6-declarative-dev \
   qml6-module-qtquick qml6-module-qtquick-window qml6-module-qtqml \
   qml6-module-qtqml-models qml6-module-qtqml-workerscript
 cmake -S desktop -B build/desktop -DCMAKE_BUILD_TYPE=Release

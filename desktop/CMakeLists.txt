@@ -32,5 +32,5 @@ enable_testing()
 add_test(NAME qt-rust-sources
     COMMAND rehab-desktop --check --sources "${CMAKE_CURRENT_SOURCE_DIR}/../examples/sources")
 set_tests_properties(qt-rust-sources PROPERTIES
-    ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_QUICK_BACKEND=software"
+    ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_QUICK_BACKEND=software;QT_FORCE_STDERR_LOGGING=1"
     PASS_REGULAR_EXPRESSION "markdown=1 html=1")

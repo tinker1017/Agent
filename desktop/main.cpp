@@ -7,7 +7,10 @@
 #include <QLibrary>
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
+#include <QTextStream>
+#include <QUrl>
 #include <QVariant>
+#include <cstdio>
 
 int main(int argc, char *argv[])
 {
@@ -21,15 +24,20 @@ int main(int argc, char *argv[])
     if (!parser.positionalArguments().isEmpty())
         parser.showHelp(2);
 
-    const auto libraryPath = QDir(app.applicationDirPath()).filePath(QStringLiteral(REHAB_LIBRARY_NAME));
+    const auto libraryPath = QDir(app.applicationDirPath())
+                                 .filePath(QStringLiteral(REHAB_LIBRARY_NAME));
     QLibrary library(libraryPath);
-    auto countSources = reinterpret_cast<decltype(&rehab_count_sources)>(library.resolve("rehab_count_sources"));
+    const auto countSources = reinterpret_cast<decltype(&rehab_count_sources)>(
+        library.resolve("rehab_count_sources"));
     if (!countSources) {
         qCritical().noquote() << libraryPath << library.errorString();
         return 1;
     }
 
-    const auto directory = parser.isSet("sources") ? parser.value("sources") : qEnvironmentVariable("REHAB_SOURCES");
+    const auto directory = parser.isSet("sources") ? parser.value("sources")
+                                                    : qEnvironmentVariable("REHAB_SOURCES");
+    if (parser.isSet("sources") && directory.isEmpty())
+        parser.showHelp(2);
     QString summary = QStringLiteral("通过 --sources 或 REHAB_SOURCES 指定文献目录。");
     RehabSourceCounts counts{};
     if (!directory.isEmpty()) {
@@ -55,10 +63,11 @@ int main(int argc, char *argv[])
             qCritical() << "QML did not display the source summary";
             return 1;
         }
+        QTextStream report(stdout);
         if (directory.isEmpty())
-            qInfo("sources=unconfigured");
+            report << "sources=unconfigured" << Qt::endl;
         else
-            qInfo().noquote() << QStringLiteral("markdown=%1 html=%2").arg(counts.markdown).arg(counts.html);
+            report << "markdown=" << counts.markdown << " html=" << counts.html << Qt::endl;
         return 0;
     }
     return app.exec();
