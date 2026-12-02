@@ -1,0 +1,59 @@
+name: Cross-platform baseline
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Windows x64 (MSVC)
+            runner: windows-2022
+          - name: Ubuntu 22.04 x64
+            runner: ubuntu-22.04
+          - name: Ubuntu 22.04 ARM64
+            runner: ubuntu-22.04-arm
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+
+      - name: Show pinned compiler and host
+        run: rustc -vV
+      - name: Check formatting
+        run: cargo fmt --all -- --check
+      - name: Lint all Rust targets
+        run: cargo clippy --locked --offline --workspace --all-targets -- -D warnings
+      - name: Build and test Rust
+        run: cargo test --locked --offline --workspace
+      - name: Run the release CLI
+        run: cargo run --release --locked --offline -p rehab-agent -- doctor --sources examples/sources
+
+      - name: Install Qt for MSVC
+        if: runner.os == 'Windows'
+        uses: jurplel/install-qt-action@b344308e4483fc892e0d27b3cd1b173ebdd95f06 # v4.5.0
+        with:
+          version: '6.5.3'
+          arch: win64_msvc2019_64
+      - name: Install Jammy Qt and QML modules
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libgl1-mesa-dev qt6-base-dev qt6-declarative-dev \
+            qml6-module-qtquick qml6-module-qtquick-window qml6-module-qtqml \
+            qml6-module-qtqml-models qml6-module-qtqml-workerscript
+      - name: Configure the Qt desktop
+        run: cmake -S desktop -B build/desktop -DCMAKE_BUILD_TYPE=Release
+      - name: Build the Qt desktop and Rust bridge
+        run: cmake --build build/desktop --config Release --parallel 2
+      - name: Load the Rust library and check the QML summary
+        run: ctest --test-dir build/desktop -C Release --output-on-failure
